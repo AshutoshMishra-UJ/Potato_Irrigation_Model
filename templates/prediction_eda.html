@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Prediction EDA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Manrope:wght@400;500;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+        :root {
+            --bg: #f8faf8;
+            --panel: #ffffff;
+            --line: #dbe7e3;
+            --text: #10231d;
+            --muted: #4e6961;
+            --brand: #0d7f72;
+            --brand2: #0a5f75;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 20% 0%, #daf6ef 0%, transparent 26%), var(--bg);
+            color: var(--text);
+            font-family: "Manrope", sans-serif;
+        }
+
+        h1,
+        h2,
+        h3 {
+            margin: 0;
+            font-family: "Space Grotesk", sans-serif;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 22px 16px 36px;
+        }
+
+        .hero {
+            border-radius: 20px;
+            background: linear-gradient(125deg, var(--brand), var(--brand2));
+            color: #ebfffb;
+            padding: 20px;
+        }
+
+        .top {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .link {
+            display: inline-block;
+            text-decoration: none;
+            border: 1px solid rgba(235, 255, 251, 0.45);
+            color: #ebfffb;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .status {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .kpis {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .kpi {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px;
+            background: var(--panel);
+        }
+
+        .k {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .v {
+            margin-top: 4px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: "Space Grotesk", sans-serif;
+        }
+
+        .grid {
+            margin-top: 12px;
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px;
+            background: var(--panel);
+            min-height: 280px;
+        }
+
+        .panel h3 {
+            margin-bottom: 7px;
+            font-size: 1rem;
+        }
+
+        .plotly-wrap {
+            width: 100%;
+            height: 300px;
+        }
+
+        .wide {
+            grid-column: 1 / -1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border: 1px solid var(--line);
+            padding: 7px;
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        th {
+            background: #edf6f3;
+        }
+
+        .empty {
+            border: 1px dashed var(--line);
+            border-radius: 10px;
+            padding: 14px;
+            background: #f9fefd;
+        }
+
+        @media (max-width: 1100px) {
+
+            .kpis,
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <section class="hero">
+            <h1>Live Prediction EDA</h1>
+            <p>This page shows EDA only on user-entered model runs and updates after each prediction execution.</p>
+            <div class="top">
+                <a class="link" href="/">Back to Main Dashboard</a>
+                <a class="link" href="#" id="refresh-link">Refresh Now</a>
+            </div>
+        </section>
+
+        <div class="status" id="status">Loading...</div>
+        <div class="kpis" id="kpis"></div>
+
+        <div class="grid" id="eda-content" style="display: none">
+            <section class="panel">
+                <h3>Average Predicted Water by Weather</h3><canvas id="chart-weather"></canvas>
+            </section>
+            <section class="panel">
+                <h3>Average Predicted Water by Region</h3><canvas id="chart-region"></canvas>
+            </section>
+            <section class="panel">
+                <h3>Average Predicted Water by Soil</h3><canvas id="chart-soil"></canvas>
+            </section>
+            <section class="panel">
+                <h3>Priority Split</h3><canvas id="chart-priority"></canvas>
+            </section>
+            <section class="panel">
+                <h3>Prediction Distribution</h3><canvas id="chart-hist"></canvas>
+            </section>
+            <section class="panel">
+                <h3>DAS vs Predicted Water</h3><canvas id="chart-scatter"></canvas>
+            </section>
+            <section class="panel wide">
+                <h3>Correlation Matrix (Session Data)</h3>
+                <div id="corr-table"></div>
+            </section>
+            <section class="panel wide">
+                <h3>Recent Prediction Runs</h3>
+                <div id="runs-table"></div>
+            </section>
+            <section class="panel wide">
+                <h3>Box Plot of Predicted Water by Priority</h3>
+                <div id="plotly-box" class="plotly-wrap"></div>
+            </section>
+            <section class="panel">
+                <h3>Outlier Detection Scatter (IQR)</h3>
+                <div id="plotly-outlier" class="plotly-wrap"></div>
+            </section>
+            <section class="panel">
+                <h3>Linearity (Temp Mean vs Prediction)</h3>
+                <div id="plotly-linearity" class="plotly-wrap"></div>
+            </section>
+            <section class="panel wide">
+                <h3>Heat Matrix Graph (Region x Weather)</h3>
+                <div id="plotly-heatmap" class="plotly-wrap"></div>
+            </section>
+        </div>
+
+        <div id="empty-state" class="empty" style="display: none">
+            Run prediction from the main page first. This EDA page will update automatically.
+        </div>
+    </div>
+
+    <script>
+        const charts = {};
+        let latest = null;
+        const unit = "{{ water_unit }}";
+
+        function upsert(id, config) {
+            if (charts[id]) charts[id].destroy();
+            charts[id] = new Chart(document.getElementById(id), config);
+        }
+
+        function setStatus(text) {
+            document.getElementById("status").textContent = text;
+        }
+
+        function histogram(values, bins = 8) {
+            const min = Math.min(...values);
+            const max = Math.max(...values);
+            const span = Math.max(max - min, 1);
+            const width = span / bins;
+            const counts = Array(bins).fill(0);
+            const labels = Array.from({ length: bins }, (_, i) => {
+                const start = min + i * width;
+                const end = start + width;
+                return `${start.toFixed(1)}-${end.toFixed(1)}`;
+            });
+            values.forEach((v) => {
+                let idx = Math.floor((v - min) / width);
+                if (idx < 0) idx = 0;
+                if (idx >= bins) idx = bins - 1;
+                counts[idx] += 1;
+            });
+            return { labels, counts };
+        }
+
+        function renderKpis(summary) {
+            document.getElementById("kpis").innerHTML = `
+          <div class="kpi"><div class="k">Total Runs</div><div class="v">${summary.runs}</div></div>
+          <div class="kpi"><div class="k">Mean Prediction</div><div class="v">${summary.mean.toFixed(2)} ${unit}</div></div>
+          <div class="kpi"><div class="k">Minimum</div><div class="v">${summary.min.toFixed(2)} ${unit}</div></div>
+          <div class="kpi"><div class="k">Maximum</div><div class="v">${summary.max.toFixed(2)} ${unit}</div></div>
+          <div class="kpi"><div class="k">Std Dev</div><div class="v">${summary.std.toFixed(2)}</div></div>
+        `;
+        }
+
+        function renderCorrelationTable(corr) {
+            let html = "<table><thead><tr><th>Feature</th>";
+            corr.columns.forEach((c) => {
+                html += `<th>${c}</th>`;
+            });
+            html += "</tr></thead><tbody>";
+            corr.index.forEach((r, i) => {
+                html += `<tr><th>${r}</th>`;
+                corr.values[i].forEach((v) => {
+                    html += `<td>${Number(v).toFixed(3)}</td>`;
+                });
+                html += "</tr>";
+            });
+            html += "</tbody></table>";
+            document.getElementById("corr-table").innerHTML = html;
+        }
+
+        function renderRunsTable(records) {
+            const recent = [...records].reverse().slice(0, 12);
+            let html = "<table><thead><tr><th>Time (UTC)</th><th>Soil</th><th>Region</th><th>Weather</th><th>Temp Min</th><th>Temp Max</th><th>DAS</th><th>Priority</th><th>Predicted Water</th></tr></thead><tbody>";
+            recent.forEach((r) => {
+                html += `<tr><td>${r.timestamp}</td><td>${r["SOIL TYPE"]}</td><td>${r.REGION}</td><td>${r["WEATHER CONDITION"]}</td><td>${r.TEMP_MIN}</td><td>${r.TEMP_MAX}</td><td>${r.DAYS_AFTER_SOWING}</td><td>${r.PRIORITY}</td><td>${r.PREDICTED_WATER.toFixed(2)} ${unit}</td></tr>`;
+            });
+            html += "</tbody></table>";
+            document.getElementById("runs-table").innerHTML = html;
+        }
+
+        function renderGroupedBar(id, grouped, color) {
+            upsert(id, {
+                type: "bar",
+                data: {
+                    labels: grouped.map((x) => x[Object.keys(x)[0]]),
+                    datasets: [{ label: `Predicted Water (${unit})`, data: grouped.map((x) => x.PREDICTED_WATER), backgroundColor: color }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function renderPriorityPie(counts) {
+            upsert("chart-priority", {
+                type: "doughnut",
+                data: {
+                    labels: Object.keys(counts),
+                    datasets: [{ data: Object.values(counts), backgroundColor: ["#ef4444", "#f59e0b", "#14b8a6"] }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function renderHistogram(records) {
+            const hist = histogram(records.map((r) => r.PREDICTED_WATER));
+            upsert("chart-hist", {
+                type: "bar",
+                data: {
+                    labels: hist.labels,
+                    datasets: [{ label: "Count", data: hist.counts, backgroundColor: "#94a3b8" }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function renderScatter(records) {
+            const grouped = {};
+            records.forEach((r) => {
+                if (!grouped[r.PRIORITY]) grouped[r.PRIORITY] = [];
+                grouped[r.PRIORITY].push({ x: r.DAYS_AFTER_SOWING, y: r.PREDICTED_WATER });
+            });
+
+            const colors = { High: "#ef4444", Medium: "#f59e0b", Low: "#14b8a6" };
+            const datasets = Object.keys(grouped).map((k) => ({
+                label: k,
+                data: grouped[k],
+                pointBackgroundColor: colors[k] || "#334155"
+            }));
+
+            upsert("chart-scatter", {
+                type: "scatter",
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { title: { display: true, text: "Days After Sowing" } },
+                        y: { title: { display: true, text: `Predicted Water (${unit})` } }
+                    }
+                }
+            });
+        }
+
+        function quantiles(nums) {
+            const a = [...nums].sort((x, y) => x - y);
+            const pick = (p) => {
+                const idx = (a.length - 1) * p;
+                const lo = Math.floor(idx);
+                const hi = Math.ceil(idx);
+                if (lo === hi) return a[lo];
+                return a[lo] + (a[hi] - a[lo]) * (idx - lo);
+            };
+            return { q1: pick(0.25), q3: pick(0.75) };
+        }
+
+        function linearRegression(points) {
+            if (!points.length) return { slope: 0, intercept: 0 };
+            const n = points.length;
+            const sumX = points.reduce((a, p) => a + p.x, 0);
+            const sumY = points.reduce((a, p) => a + p.y, 0);
+            const sumXY = points.reduce((a, p) => a + p.x * p.y, 0);
+            const sumXX = points.reduce((a, p) => a + p.x * p.x, 0);
+            const denominator = n * sumXX - sumX * sumX;
+            if (denominator === 0) return { slope: 0, intercept: sumY / n };
+            const slope = (n * sumXY - sumX * sumY) / denominator;
+            const intercept = (sumY - slope * sumX) / n;
+            return { slope, intercept };
+        }
+
+        function renderAdvancedPlots(records) {
+            const priorities = [...new Set(records.map((r) => r.PRIORITY))];
+            const boxTraces = priorities.map((p) => ({
+                y: records.filter((r) => r.PRIORITY === p).map((r) => r.PREDICTED_WATER),
+                name: p,
+                type: "box",
+                boxpoints: "outliers"
+            }));
+
+            Plotly.newPlot("plotly-box", boxTraces, {
+                margin: { l: 48, r: 12, t: 10, b: 36 },
+                yaxis: { title: `Predicted Water (${unit})` },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+
+            const points = records.map((r) => ({ x: r.TEMP_MEAN, y: r.PREDICTED_WATER }));
+            const q = quantiles(points.map((p) => p.y));
+            const iqr = q.q3 - q.q1;
+            const lower = q.q1 - 1.5 * iqr;
+            const upper = q.q3 + 1.5 * iqr;
+            const normal = points.filter((p) => p.y >= lower && p.y <= upper);
+            const outliers = points.filter((p) => p.y < lower || p.y > upper);
+
+            Plotly.newPlot("plotly-outlier", [
+                { x: normal.map((p) => p.x), y: normal.map((p) => p.y), mode: "markers", type: "scatter", name: "Normal", marker: { color: "#06b6d4" } },
+                { x: outliers.map((p) => p.x), y: outliers.map((p) => p.y), mode: "markers", type: "scatter", name: "Outlier", marker: { color: "#ef4444", symbol: "diamond" } }
+            ], {
+                margin: { l: 50, r: 12, t: 10, b: 40 },
+                xaxis: { title: "Temp Mean (deg C)" },
+                yaxis: { title: `Predicted Water (${unit})` },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+
+            const model = linearRegression(points);
+            const xMin = Math.min(...points.map((p) => p.x));
+            const xMax = Math.max(...points.map((p) => p.x));
+            const lineX = [xMin, xMax];
+            const lineY = lineX.map((x) => model.slope * x + model.intercept);
+
+            Plotly.newPlot("plotly-linearity", [
+                { x: points.map((p) => p.x), y: points.map((p) => p.y), mode: "markers", type: "scatter", name: "Observed", marker: { color: "#0d7f72" } },
+                { x: lineX, y: lineY, mode: "lines", type: "scatter", name: "Linear Fit", line: { color: "#f97316", width: 3 } }
+            ], {
+                margin: { l: 50, r: 12, t: 10, b: 40 },
+                xaxis: { title: "Temp Mean (deg C)" },
+                yaxis: { title: `Predicted Water (${unit})` },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+
+            const regions = [...new Set(records.map((r) => r.REGION))];
+            const weather = [...new Set(records.map((r) => r["WEATHER CONDITION"]))];
+            const matrix = regions.map((region) => weather.map((w) => {
+                const subset = records.filter((r) => r.REGION === region && r["WEATHER CONDITION"] === w);
+                if (!subset.length) return 0;
+                return +(subset.reduce((a, r) => a + r.PREDICTED_WATER, 0) / subset.length).toFixed(2);
+            }));
+
+            Plotly.newPlot("plotly-heatmap", [{ z: matrix, x: weather, y: regions, type: "heatmap", colorscale: "YlGnBu", colorbar: { title: unit } }], {
+                margin: { l: 80, r: 14, t: 10, b: 40 },
+                xaxis: { title: "Weather" },
+                yaxis: { title: "Region" },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+        }
+
+        function renderAll(payload) {
+            latest = payload;
+
+            if (payload.empty) {
+                document.getElementById("eda-content").style.display = "none";
+                document.getElementById("kpis").innerHTML = "";
+                document.getElementById("empty-state").style.display = "block";
+                setStatus(payload.message);
+                return;
+            }
+
+            document.getElementById("empty-state").style.display = "none";
+            document.getElementById("eda-content").style.display = "grid";
+            setStatus(`Last updated: ${new Date().toLocaleTimeString()} | Runs: ${payload.summary.runs}`);
+
+            renderKpis(payload.summary);
+            renderGroupedBar("chart-weather", payload.avg_by_weather, "#f97316");
+            renderGroupedBar("chart-region", payload.avg_by_region, "#06b6d4");
+            renderGroupedBar("chart-soil", payload.avg_by_soil, "#0d7f72");
+            renderPriorityPie(payload.counts.priority);
+            renderHistogram(payload.records);
+            renderScatter(payload.records);
+            renderCorrelationTable(payload.correlation);
+            renderRunsTable(payload.records);
+            renderAdvancedPlots(payload.records);
+        }
+
+        async function fetchSessionEda() {
+            try {
+                const res = await fetch("/api/session-eda");
+                const data = await res.json();
+                renderAll(data);
+            } catch (error) {
+                setStatus("Failed to load live EDA. Please refresh.");
+            }
+        }
+
+        document.getElementById("refresh-link").addEventListener("click", (e) => {
+            e.preventDefault();
+            fetchSessionEda();
+        });
+
+        fetchSessionEda();
+        setInterval(fetchSessionEda, 5000);
+    </script>
+</body>
+
+</html>

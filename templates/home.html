@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Potato Water Intelligence Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Manrope:wght@400;500;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+        :root {
+            --bg: #f7faf8;
+            --panel: #ffffff;
+            --text: #0c1f19;
+            --muted: #4b635d;
+            --brand: #0d7f72;
+            --brand-2: #0e5f74;
+            --accent: #f97316;
+            --line: #dce8e3;
+            --soft: #ecf8f5;
+            --shadow: 0 18px 50px rgba(10, 36, 30, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            font-family: "Manrope", sans-serif;
+            background: radial-gradient(circle at 20% 10%, #d8f4ed 0%, transparent 26%),
+                radial-gradient(circle at 90% 0%, #ffe6d1 0%, transparent 22%), var(--bg);
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            margin: 0;
+            font-family: "Space Grotesk", sans-serif;
+        }
+
+        p {
+            margin: 8px 0;
+            line-height: 1.55;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 24px 18px 44px;
+        }
+
+        .hero {
+            border-radius: 26px;
+            background: linear-gradient(130deg, var(--brand), var(--brand-2));
+            color: #f1fffc;
+            padding: 26px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            right: -100px;
+            bottom: -140px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 4.4vw, 3.15rem);
+            line-height: 1.05;
+            max-width: 900px;
+        }
+
+        .hero p {
+            max-width: 900px;
+            margin-top: 8px;
+            opacity: 0.94;
+        }
+
+        .nav-actions {
+            margin-top: 14px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            display: inline-block;
+            text-decoration: none;
+            color: #e9fffb;
+            border: 1px solid rgba(233, 255, 251, 0.45);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .grid {
+            margin-top: 18px;
+            display: grid;
+            gap: 14px;
+            grid-template-columns: 360px 1fr;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(12, 35, 28, 0.05);
+            padding: 16px;
+        }
+
+        .field {
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.87rem;
+            color: var(--muted);
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            padding: 10px;
+            font-size: 0.96rem;
+        }
+
+        .btn {
+            width: 100%;
+            border: 0;
+            border-radius: 11px;
+            padding: 11px 14px;
+            cursor: pointer;
+            font-weight: 700;
+            background: linear-gradient(120deg, var(--brand), #11a897);
+            color: white;
+        }
+
+        .sub-btn {
+            margin-top: 8px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #f7fbfa;
+            color: var(--muted);
+            padding: 8px 10px;
+            width: 100%;
+        }
+
+        .result,
+        .advisory {
+            margin-top: 12px;
+            border: 1px solid #d6eee8;
+            border-radius: 12px;
+            background: var(--soft);
+            padding: 12px;
+        }
+
+        .badge {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            background: #dcf5ef;
+            color: #0c7468;
+            font-weight: 700;
+        }
+
+        .kpi-grid {
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+
+        .kpi {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .kpi .k {
+            color: var(--muted);
+            font-size: 0.78rem;
+        }
+
+        .kpi .v {
+            margin-top: 3px;
+            font-size: 1.14rem;
+            font-weight: 700;
+            font-family: "Space Grotesk", sans-serif;
+        }
+
+        .steps {
+            margin-top: 10px;
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .step {
+            border-radius: 12px;
+            border: 1px solid #f5deb9;
+            background: #fffdf7;
+            padding: 10px;
+        }
+
+        .filters {
+            margin-top: 10px;
+            display: grid;
+            gap: 8px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .dash-grid {
+            margin-top: 10px;
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .chart-panel {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px;
+            min-height: 280px;
+        }
+
+        .chart-panel h4 {
+            margin-bottom: 8px;
+            font-size: 0.98rem;
+        }
+
+        .plotly-wrap {
+            width: 100%;
+            height: 300px;
+        }
+
+        .wide {
+            grid-column: 1 / -1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border: 1px solid var(--line);
+            font-size: 0.84rem;
+            padding: 7px;
+            text-align: center;
+        }
+
+        th {
+            background: #edf5f2;
+        }
+
+        .knowledge-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .knowledge-item {
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 9px;
+            background: #fbfefe;
+        }
+
+        .source {
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 0.83rem;
+        }
+
+        .fade-up {
+            animation: fade-up 0.6s ease both;
+        }
+
+        @keyframes fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 1120px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-grid,
+            .steps,
+            .filters,
+            .dash-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <section class="hero fade-up">
+            <h1>Potato Irrigation Intelligence Studio</h1>
+            <p>
+                Advanced ML + EDA dashboard for decision-ready irrigation planning. Every prediction is shown in
+                <strong>{{ water_unit }}</strong> and converted into stage-aware field actions.
+            </p>
+            <div class="nav-actions">
+                <a class="nav-link" href="/prediction-eda">Open Live Prediction EDA Page</a>
+            </div>
+        </section>
+
+        <div class="grid">
+            <aside class="panel fade-up">
+                <h3>Live Prediction Control</h3>
+                <p>Simulate a field condition and receive irrigation timing with agronomy notes.</p>
+
+                <form id="predict-form">
+                    <div class="field">
+                        <label for="soil">Soil Type</label>
+                        <select id="soil" required>
+                            <option value="DRY">DRY</option>
+                            <option value="HUMID">HUMID</option>
+                            <option value="WET">WET</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="region">Region</label>
+                        <select id="region" required>
+                            <option value="DESERT">DESERT</option>
+                            <option value="SEMI ARID">SEMI ARID</option>
+                            <option value="SEMI HUMID">SEMI HUMID</option>
+                            <option value="HUMID">HUMID</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="weather">Weather</label>
+                        <select id="weather" required>
+                            <option value="NORMAL">NORMAL</option>
+                            <option value="SUNNY">SUNNY</option>
+                            <option value="WINDY">WINDY</option>
+                            <option value="RAINY">RAINY</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="temp-min">Temp Min (deg C)</label>
+                        <input id="temp-min" type="number" min="0" max="60" step="0.1" value="20" required />
+                    </div>
+                    <div class="field">
+                        <label for="temp-max">Temp Max (deg C)</label>
+                        <input id="temp-max" type="number" min="0" max="60" step="0.1" value="30" required />
+                    </div>
+                    <div class="field">
+                        <label for="das">Days After Sowing (DAS)</label>
+                        <input id="das" type="number" min="0" max="160" step="1" value="45" required />
+                    </div>
+                    <button class="btn" type="submit">Run ML + Advisory</button>
+                    <button id="reset-filters" class="sub-btn" type="button">Reset EDA Filters</button>
+                </form>
+
+                <div id="result" class="result">
+                    <p><strong>Prediction:</strong> Waiting for scenario input.</p>
+                </div>
+
+                <div id="advisory" class="advisory">
+                    <p><strong>Stage Advisory:</strong> Add DAS and run prediction.</p>
+                </div>
+            </aside>
+
+            <main class="panel fade-up">
+                <h3>Recruiter-Grade EDA Dashboard</h3>
+                <p>
+                    Purpose: show data quality, distribution, relationships, interaction effects, and deployment
+                    relevance in one place.
+                </p>
+
+                <div id="kpis" class="kpi-grid"></div>
+
+                <div class="steps">
+                    <div class="step">
+                        <h4>1. Data Audit</h4>
+                        <p>Shape, missing values, outliers (IQR) and summary statistics.</p>
+                    </div>
+                    <div class="step">
+                        <h4>2. Univariate EDA</h4>
+                        <p>Histogram and category distributions for water demand.</p>
+                    </div>
+                    <div class="step">
+                        <h4>3. Bivariate EDA</h4>
+                        <p>Scatter and grouped averages for factor impact analysis.</p>
+                    </div>
+                    <div class="step">
+                        <h4>4. Interaction EDA</h4>
+                        <p>Region-weather matrix and correlation map for deeper insight.</p>
+                    </div>
+                </div>
+
+                <div class="filters">
+                    <div class="field">
+                        <label for="f-soil">Soil Filter</label>
+                        <select id="f-soil">
+                            <option value="ALL">ALL</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="f-region">Region Filter</label>
+                        <select id="f-region">
+                            <option value="ALL">ALL</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="f-weather">Weather Filter</label>
+                        <select id="f-weather">
+                            <option value="ALL">ALL</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="f-temp-band">Temp Band Filter</label>
+                        <select id="f-temp-band">
+                            <option value="ALL">ALL</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="dash-grid">
+                    <section class="chart-panel">
+                        <h4>Mean Water by Weather</h4><canvas id="chart-weather"></canvas>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Mean Water by Region</h4><canvas id="chart-region"></canvas>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Mean Water by Soil Type</h4><canvas id="chart-soil"></canvas>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Temp Band Effect</h4><canvas id="chart-temp-band"></canvas>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Water Requirement Histogram</h4><canvas id="chart-hist"></canvas>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Temp Mean vs Water (Scatter)</h4><canvas id="chart-scatter"></canvas>
+                    </section>
+                    <section class="chart-panel wide">
+                        <h4>Region x Weather Interaction (Stacked)</h4><canvas id="chart-stack"></canvas>
+                    </section>
+                    <section class="chart-panel wide">
+                        <h4>Correlation Matrix</h4>
+                        <div id="corr-table"></div>
+                    </section>
+                    <section class="chart-panel wide">
+                        <h4>Box-Plot Statistics (Weather-wise)</h4>
+                        <div id="box-table"></div>
+                    </section>
+                    <section class="chart-panel wide">
+                        <h4>Region vs Weather Heat Matrix (Mean Water)</h4>
+                        <div id="heat-table"></div>
+                    </section>
+                    <section class="chart-panel wide">
+                        <h4>Advanced Box Plot (Distribution + Outliers)</h4>
+                        <div id="plotly-box" class="plotly-wrap"></div>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Outlier Detection Scatter (IQR Method)</h4>
+                        <div id="plotly-outlier" class="plotly-wrap"></div>
+                    </section>
+                    <section class="chart-panel">
+                        <h4>Linearity Check (Regression Line)</h4>
+                        <div id="plotly-linearity" class="plotly-wrap"></div>
+                    </section>
+                    <section class="chart-panel wide">
+                        <h4>Heat Matrix Graph (Region x Weather)</h4>
+                        <div id="plotly-heatmap" class="plotly-wrap"></div>
+                    </section>
+                </div>
+
+                <section class="panel" style="margin-top: 10px">
+                    <h3>Irrigation Playbook and External Sources</h3>
+                    <p>
+                        This section combines model output with agronomy best practices and stage-based recommendations.
+                    </p>
+                    <div id="knowledge-list" class="knowledge-list"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const unit = "{{ water_unit }}";
+        const charts = {};
+        let eda = null;
+
+        const palette = {
+            teal: "#0d7f72",
+            cyan: "#0891b2",
+            orange: "#f97316",
+            blue: "#1d4ed8",
+            green: "#15803d",
+            red: "#dc2626",
+            slate: "#334155"
+        };
+
+        function n(v) {
+            const val = Number(v);
+            return Number.isFinite(val) ? val : 0;
+        }
+
+        function avgBy(records, key) {
+            const bucket = {};
+            records.forEach((r) => {
+                const k = r[key] || "UNKNOWN";
+                if (!bucket[k]) bucket[k] = { sum: 0, count: 0 };
+                bucket[k].sum += n(r["WATER REQUIREMENT"]);
+                bucket[k].count += 1;
+            });
+
+            return Object.keys(bucket)
+                .map((k) => ({ label: k, value: +(bucket[k].sum / bucket[k].count).toFixed(2) }))
+                .sort((a, b) => b.value - a.value);
+        }
+
+        function countBy(records, key) {
+            const out = {};
+            records.forEach((r) => {
+                const k = r[key] || "UNKNOWN";
+                out[k] = (out[k] || 0) + 1;
+            });
+            return out;
+        }
+
+        function histogram(values, bins = 8) {
+            const min = Math.min(...values);
+            const max = Math.max(...values);
+            const span = Math.max(max - min, 1);
+            const width = span / bins;
+            const counts = Array(bins).fill(0);
+            const labels = Array.from({ length: bins }, (_, i) => {
+                const start = min + i * width;
+                const end = start + width;
+                return `${start.toFixed(1)}-${end.toFixed(1)}`;
+            });
+
+            values.forEach((v) => {
+                let idx = Math.floor((v - min) / width);
+                if (idx >= bins) idx = bins - 1;
+                if (idx < 0) idx = 0;
+                counts[idx] += 1;
+            });
+
+            return { labels, counts };
+        }
+
+        function quantiles(nums) {
+            const a = [...nums].sort((x, y) => x - y);
+            const pick = (p) => {
+                const idx = (a.length - 1) * p;
+                const lo = Math.floor(idx);
+                const hi = Math.ceil(idx);
+                if (lo === hi) return a[lo];
+                return a[lo] + (a[hi] - a[lo]) * (idx - lo);
+            };
+            return {
+                min: a[0],
+                q1: pick(0.25),
+                median: pick(0.5),
+                q3: pick(0.75),
+                max: a[a.length - 1]
+            };
+        }
+
+        function iqrBounds(values) {
+            const q = quantiles(values);
+            const iqr = q.q3 - q.q1;
+            return {
+                q1: q.q1,
+                q3: q.q3,
+                iqr,
+                lower: q.q1 - 1.5 * iqr,
+                upper: q.q3 + 1.5 * iqr
+            };
+        }
+
+        function linearRegression(points) {
+            if (!points.length) {
+                return { slope: 0, intercept: 0 };
+            }
+            const nPoints = points.length;
+            const sumX = points.reduce((a, p) => a + p.x, 0);
+            const sumY = points.reduce((a, p) => a + p.y, 0);
+            const sumXY = points.reduce((a, p) => a + p.x * p.y, 0);
+            const sumXX = points.reduce((a, p) => a + p.x * p.x, 0);
+            const denominator = nPoints * sumXX - sumX * sumX;
+            if (denominator === 0) {
+                return { slope: 0, intercept: sumY / nPoints };
+            }
+            const slope = (nPoints * sumXY - sumX * sumY) / denominator;
+            const intercept = (sumY - slope * sumX) / nPoints;
+            return { slope, intercept };
+        }
+
+        function regionWeatherMatrix(records) {
+            const regions = [...new Set(records.map((r) => r.REGION))];
+            const weather = [...new Set(records.map((r) => r["WEATHER CONDITION"]))];
+            const matrix = regions.map((region) => {
+                return weather.map((w) => {
+                    const subset = records.filter((r) => r.REGION === region && r["WEATHER CONDITION"] === w);
+                    if (!subset.length) return 0;
+                    return +(
+                        subset.reduce((acc, cur) => acc + n(cur["WATER REQUIREMENT"]), 0) / subset.length
+                    ).toFixed(2);
+                });
+            });
+            return { regions, weather, matrix };
+        }
+
+        function renderAdvancedPlots(records) {
+            const weatherGroups = [...new Set(records.map((r) => r["WEATHER CONDITION"]))];
+            const boxTraces = weatherGroups.map((w) => ({
+                y: records.filter((r) => r["WEATHER CONDITION"] === w).map((r) => n(r["WATER REQUIREMENT"])),
+                name: w,
+                type: "box",
+                boxpoints: "outliers",
+                marker: { color: palette.orange }
+            }));
+
+            Plotly.newPlot("plotly-box", boxTraces, {
+                margin: { l: 48, r: 12, t: 12, b: 40 },
+                yaxis: { title: `Water (${unit})` },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+
+            const points = records.map((r) => ({ x: n(r.TEMP_MEAN), y: n(r["WATER REQUIREMENT"]) }));
+            const bounds = iqrBounds(points.map((p) => p.y));
+            const normal = points.filter((p) => p.y >= bounds.lower && p.y <= bounds.upper);
+            const outliers = points.filter((p) => p.y < bounds.lower || p.y > bounds.upper);
+
+            Plotly.newPlot("plotly-outlier", [
+                {
+                    x: normal.map((p) => p.x),
+                    y: normal.map((p) => p.y),
+                    mode: "markers",
+                    type: "scatter",
+                    name: "Normal",
+                    marker: { color: "#06b6d4", size: 8 }
+                },
+                {
+                    x: outliers.map((p) => p.x),
+                    y: outliers.map((p) => p.y),
+                    mode: "markers",
+                    type: "scatter",
+                    name: "Outlier",
+                    marker: { color: "#ef4444", size: 10, symbol: "diamond" }
+                }
+            ], {
+                margin: { l: 52, r: 12, t: 12, b: 42 },
+                xaxis: { title: "Temp Mean (deg C)" },
+                yaxis: { title: `Water (${unit})` },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+
+            const lineModel = linearRegression(points);
+            const xMin = Math.min(...points.map((p) => p.x));
+            const xMax = Math.max(...points.map((p) => p.x));
+            const lineX = [xMin, xMax];
+            const lineY = lineX.map((x) => lineModel.slope * x + lineModel.intercept);
+
+            Plotly.newPlot("plotly-linearity", [
+                {
+                    x: points.map((p) => p.x),
+                    y: points.map((p) => p.y),
+                    mode: "markers",
+                    type: "scatter",
+                    name: "Observed",
+                    marker: { color: "#0d7f72", size: 8 }
+                },
+                {
+                    x: lineX,
+                    y: lineY,
+                    mode: "lines",
+                    type: "scatter",
+                    name: "Linear Fit",
+                    line: { color: "#f97316", width: 3 }
+                }
+            ], {
+                margin: { l: 52, r: 12, t: 12, b: 42 },
+                xaxis: { title: "Temp Mean (deg C)" },
+                yaxis: { title: `Water (${unit})` },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+
+            const matrix = regionWeatherMatrix(records);
+            Plotly.newPlot("plotly-heatmap", [
+                {
+                    z: matrix.matrix,
+                    x: matrix.weather,
+                    y: matrix.regions,
+                    type: "heatmap",
+                    colorscale: "YlGnBu",
+                    colorbar: { title: unit }
+                }
+            ], {
+                margin: { l: 80, r: 16, t: 10, b: 48 },
+                xaxis: { title: "Weather" },
+                yaxis: { title: "Region" },
+                paper_bgcolor: "white",
+                plot_bgcolor: "white"
+            }, { displayModeBar: false, responsive: true });
+        }
+
+        function setKpis(records) {
+            const vals = records.map((r) => n(r["WATER REQUIREMENT"]));
+            const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+            const min = Math.min(...vals);
+            const max = Math.max(...vals);
+            const q = quantiles(vals);
+
+            document.getElementById("kpis").innerHTML = `
+          <div class="kpi"><div class="k">Samples</div><div class="v">${records.length}</div></div>
+          <div class="kpi"><div class="k">Mean</div><div class="v">${mean.toFixed(2)} ${unit}</div></div>
+          <div class="kpi"><div class="k">Range</div><div class="v">${min.toFixed(2)} - ${max.toFixed(2)}</div></div>
+          <div class="kpi"><div class="k">Median</div><div class="v">${q.median.toFixed(2)} ${unit}</div></div>
+          <div class="kpi"><div class="k">IQR</div><div class="v">${(q.q3 - q.q1).toFixed(2)} ${unit}</div></div>
+        `;
+        }
+
+        function upsert(id, config) {
+            if (charts[id]) charts[id].destroy();
+            charts[id] = new Chart(document.getElementById(id), config);
+        }
+
+        function renderCorrelationTable(corr) {
+            let html = "<table><thead><tr><th>Feature</th>";
+            corr.columns.forEach((c) => {
+                html += `<th>${c}</th>`;
+            });
+            html += "</tr></thead><tbody>";
+            corr.index.forEach((r, i) => {
+                html += `<tr><th>${r}</th>`;
+                corr.values[i].forEach((v) => {
+                    html += `<td>${Number(v).toFixed(3)}</td>`;
+                });
+                html += "</tr>";
+            });
+            html += "</tbody></table>";
+            document.getElementById("corr-table").innerHTML = html;
+        }
+
+        function renderHeatTable(records) {
+            const regions = [...new Set(records.map((r) => r.REGION))];
+            const weather = [...new Set(records.map((r) => r["WEATHER CONDITION"]))];
+            let html = "<table><thead><tr><th>Region</th>";
+            weather.forEach((w) => (html += `<th>${w}</th>`));
+            html += "</tr></thead><tbody>";
+
+            regions.forEach((region) => {
+                html += `<tr><th>${region}</th>`;
+                weather.forEach((w) => {
+                    const subset = records.filter((r) => r.REGION === region && r["WEATHER CONDITION"] === w);
+                    const mean = subset.length
+                        ? subset.reduce((acc, cur) => acc + n(cur["WATER REQUIREMENT"]), 0) / subset.length
+                        : 0;
+                    html += `<td>${mean.toFixed(2)} ${unit}</td>`;
+                });
+                html += "</tr>";
+            });
+
+            html += "</tbody></table>";
+            document.getElementById("heat-table").innerHTML = html;
+        }
+
+        function renderBoxTable(records) {
+            const groups = [...new Set(records.map((r) => r["WEATHER CONDITION"]))];
+            let html = "<table><thead><tr><th>Weather</th><th>Min</th><th>Q1</th><th>Median</th><th>Q3</th><th>Max</th></tr></thead><tbody>";
+            groups.forEach((g) => {
+                const vals = records
+                    .filter((r) => r["WEATHER CONDITION"] === g)
+                    .map((r) => n(r["WATER REQUIREMENT"]));
+                const q = quantiles(vals);
+                html += `<tr><th>${g}</th><td>${q.min.toFixed(2)}</td><td>${q.q1.toFixed(2)}</td><td>${q.median.toFixed(2)}</td><td>${q.q3.toFixed(2)}</td><td>${q.max.toFixed(2)}</td></tr>`;
+            });
+            html += "</tbody></table>";
+            document.getElementById("box-table").innerHTML = html;
+        }
+
+        function renderKnowledge(items) {
+            const html = items
+                .map(
+                    (x) => `
+              <div class="knowledge-item">
+                <strong>${x.title}</strong>
+                <p>${x.guidance}</p>
+                <div class="source">Source: ${x.source}</div>
+              </div>
+            `
+                )
+                .join("");
+            document.getElementById("knowledge-list").innerHTML = html;
+        }
+
+        function renderCharts(records) {
+            const byWeather = avgBy(records, "WEATHER CONDITION");
+            const byRegion = avgBy(records, "REGION");
+            const bySoil = avgBy(records, "SOIL TYPE");
+            const byTempBand = avgBy(records, "TEMP_BAND");
+
+            upsert("chart-weather", {
+                type: "bar",
+                data: {
+                    labels: byWeather.map((x) => x.label),
+                    datasets: [{ label: `Water (${unit})`, data: byWeather.map((x) => x.value), backgroundColor: palette.orange }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            upsert("chart-region", {
+                type: "line",
+                data: {
+                    labels: byRegion.map((x) => x.label),
+                    datasets: [{ label: `Water (${unit})`, data: byRegion.map((x) => x.value), borderColor: palette.cyan, backgroundColor: "rgba(8,145,178,0.2)", fill: true, tension: 0.28 }]
+                },
+                options: { responsive: true }
+            });
+
+            upsert("chart-soil", {
+                type: "radar",
+                data: {
+                    labels: bySoil.map((x) => x.label),
+                    datasets: [{ label: `Water (${unit})`, data: bySoil.map((x) => x.value), borderColor: palette.teal, backgroundColor: "rgba(13,127,114,0.2)" }]
+                },
+                options: { responsive: true }
+            });
+
+            upsert("chart-temp-band", {
+                type: "bar",
+                data: {
+                    labels: byTempBand.map((x) => x.label),
+                    datasets: [{ label: `Water (${unit})`, data: byTempBand.map((x) => x.value), backgroundColor: ["#38bdf8", "#22c55e", "#f59e0b", "#ef4444"] }]
+                },
+                options: { responsive: true }
+            });
+
+            const hist = histogram(records.map((r) => n(r["WATER REQUIREMENT"])));
+            upsert("chart-hist", {
+                type: "bar",
+                data: {
+                    labels: hist.labels,
+                    datasets: [{ label: "Count", data: hist.counts, backgroundColor: "#94a3b8" }]
+                },
+                options: { responsive: true }
+            });
+
+            const weathers = [...new Set(records.map((r) => r["WEATHER CONDITION"]))];
+            const scatterDatasets = weathers.map((w) => {
+                const colorMap = { SUNNY: palette.orange, WINDY: palette.blue, RAINY: palette.green, NORMAL: palette.teal };
+                return {
+                    label: w,
+                    data: records
+                        .filter((r) => r["WEATHER CONDITION"] === w)
+                        .map((r) => ({ x: n(r.TEMP_MEAN), y: n(r["WATER REQUIREMENT"]) })),
+                    pointBackgroundColor: colorMap[w] || palette.slate
+                };
+            });
+
+            upsert("chart-scatter", {
+                type: "scatter",
+                data: { datasets: scatterDatasets },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { title: { display: true, text: "Temp Mean (deg C)" } },
+                        y: { title: { display: true, text: `Water (${unit})` } }
+                    }
+                }
+            });
+
+            const regions = [...new Set(records.map((r) => r.REGION))];
+            const stackDatasets = weathers.map((w, i) => ({
+                label: w,
+                data: regions.map((rg) => {
+                    const subset = records.filter((r) => r.REGION === rg && r["WEATHER CONDITION"] === w);
+                    if (!subset.length) return 0;
+                    return +(
+                        subset.reduce((acc, cur) => acc + n(cur["WATER REQUIREMENT"]), 0) / subset.length
+                    ).toFixed(2);
+                }),
+                backgroundColor: ["#14b8a6", "#f97316", "#3b82f6", "#22c55e"][i % 4]
+            }));
+
+            upsert("chart-stack", {
+                type: "bar",
+                data: { labels: regions, datasets: stackDatasets },
+                options: {
+                    responsive: true,
+                    scales: { x: { stacked: true }, y: { stacked: true } }
+                }
+            });
+
+            setKpis(records);
+            renderHeatTable(records);
+            renderBoxTable(records);
+            renderAdvancedPlots(records);
+        }
+
+        function fillSelect(id, options) {
+            const el = document.getElementById(id);
+            options.forEach((op) => {
+                const node = document.createElement("option");
+                node.value = op;
+                node.textContent = op;
+                el.appendChild(node);
+            });
+        }
+
+        function filteredRecords() {
+            const fSoil = document.getElementById("f-soil").value;
+            const fRegion = document.getElementById("f-region").value;
+            const fWeather = document.getElementById("f-weather").value;
+            const fBand = document.getElementById("f-temp-band").value;
+
+            return eda.records.filter((r) => {
+                const okSoil = fSoil === "ALL" || r["SOIL TYPE"] === fSoil;
+                const okRegion = fRegion === "ALL" || r.REGION === fRegion;
+                const okWeather = fWeather === "ALL" || r["WEATHER CONDITION"] === fWeather;
+                const okBand = fBand === "ALL" || String(r.TEMP_BAND) === fBand;
+                return okSoil && okRegion && okWeather && okBand;
+            });
+        }
+
+        function bindFilters() {
+            ["f-soil", "f-region", "f-weather", "f-temp-band"].forEach((id) => {
+                document.getElementById(id).addEventListener("change", () => {
+                    const rec = filteredRecords();
+                    renderCharts(rec.length ? rec : eda.records);
+                });
+            });
+
+            document.getElementById("reset-filters").addEventListener("click", () => {
+                ["f-soil", "f-region", "f-weather", "f-temp-band"].forEach((id) => {
+                    document.getElementById(id).value = "ALL";
+                });
+                renderCharts(eda.records);
+            });
+        }
+
+        function renderAdvisory(result) {
+            const plan = result.irrigation_plan;
+            const stage = plan.stage_guidance;
+            const diagnostics = result.model_diagnostics || {};
+            const deltaText =
+                diagnostics.profile_delta === null || diagnostics.profile_delta === undefined
+                    ? "No matching historical profile available"
+                    : `${diagnostics.profile_delta > 0 ? "+" : ""}${diagnostics.profile_delta.toFixed(2)} ${unit}`;
+
+            document.getElementById("result").innerHTML = `
+          <p><strong>Predicted Requirement:</strong> ${result.water_requirement} ${result.water_unit}</p>
+          <div class="badge">Priority: ${plan.priority}</div>
+          <p><strong>When to irrigate:</strong> ${plan.timing}</p>
+          <p><strong>How often:</strong> ${plan.frequency} (next irrigation in about ${plan.next_irrigation_days} day(s))</p>
+          <p><strong>Action:</strong> ${plan.action}</p>
+          <p><strong>Heat advisory:</strong> ${plan.heat_advisory}</p>
+          <p><strong>After field operation:</strong> ${plan.post_operation_note}</p>
+          <p><strong>Model diagnostics:</strong> ${diagnostics.profile_context || "Profile diagnostics unavailable."}</p>
+          <p><strong>Delta vs profile mean:</strong> ${deltaText}</p>
+        `;
+
+            document.getElementById("advisory").innerHTML = `
+          <p><strong>Growth Stage:</strong> ${stage.stage} (${stage.window})</p>
+          <p><strong>Stage focus:</strong> ${stage.focus}</p>
+          <p><strong>Operation guidance:</strong> ${stage.operations}</p>
+          <p><strong>DAS entered:</strong> ${result.days_after_sowing}</p>
+        `;
+
+            renderKnowledge(result.knowledge_references || eda.irrigation_knowledge || []);
+        }
+
+        document.getElementById("predict-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const payload = {
+                data: {
+                    "SOIL TYPE": document.getElementById("soil").value,
+                    REGION: document.getElementById("region").value,
+                    "WEATHER CONDITION": document.getElementById("weather").value,
+                    TEMP_MIN: document.getElementById("temp-min").value,
+                    TEMP_MAX: document.getElementById("temp-max").value,
+                    DAYS_AFTER_SOWING: document.getElementById("das").value
+                }
+            };
+
+            const res = await fetch("/api/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (!data.ok) {
+                document.getElementById("result").innerHTML = `<p><strong style="color:${palette.red}">Prediction failed:</strong> ${data.error || "Invalid payload"}</p>`;
+                return;
+            }
+
+            renderAdvisory(data.result);
+        });
+
+        async function boot() {
+            const res = await fetch("/api/eda");
+            eda = await res.json();
+
+            fillSelect("f-soil", Object.keys(eda.counts.soil));
+            fillSelect("f-region", Object.keys(eda.counts.region));
+            fillSelect("f-weather", Object.keys(eda.counts.weather));
+            fillSelect("f-temp-band", [...new Set(eda.records.map((r) => String(r.TEMP_BAND)))]);
+
+            renderCharts(eda.records);
+            renderCorrelationTable(eda.correlation);
+            renderKnowledge(eda.irrigation_knowledge || []);
+            bindFilters();
+        }
+
+        boot();
+    </script>
+</body>
+
+</html>
